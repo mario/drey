@@ -240,6 +240,15 @@ idle_timeout_secs = 3600
               "// b" in b.request("test/ping")["result"]["texts"].get(uri, ""))
         check("saving never spawned another server", starts() == 1, f"spawned {starts()}")
 
+        # Some clients send exit, then wait for the process before closing
+        # stdin. The shim must not wait for EOF after the daemon detaches it.
+        c.request("shutdown")
+        c.notify("exit", None)
+        try:
+            check("shim exits with stdin still open", c.proc.wait(timeout=2) == 0)
+        except subprocess.TimeoutExpired:
+            check("shim exits with stdin still open", False, "waiting for EOF")
+
         for client in (a, b, c):
             client.close()
 

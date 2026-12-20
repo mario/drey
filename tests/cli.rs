@@ -226,7 +226,6 @@ fn an_unknown_server_name_is_refused_before_anything_is_spawned() {
     write!(stdin, "Content-Length: {}\r\n\r\n", body.len()).unwrap();
     stdin.write_all(&body).unwrap();
     stdin.flush().unwrap();
-    // The shim only notices the daemon is gone once its own stdin is done.
     drop(stdin);
 
     let mut reply = Vec::new();

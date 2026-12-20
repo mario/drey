@@ -10,6 +10,12 @@ API, and all of them are things people have wired into an editor config.
 
 ## [Unreleased]
 
+### Fixed
+
+- `drey serve` could hang after an LSP `exit` if the client waited for the
+  shim to exit before closing stdin. The shim now exits when the daemon
+  closes the session, even if the client keeps the pipe open.
+
 ## [0.1.10]
 
 ### Fixed

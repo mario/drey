@@ -12,7 +12,7 @@ mod msg;
 mod shim;
 mod text;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -66,10 +66,20 @@ enum Command {
     },
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
     let cli = Cli::parse();
+    let is_shim = matches!(cli.command, Command::Serve { .. });
+    let runtime = tokio::runtime::Runtime::new().context("starting the Tokio runtime")?;
+    let result = runtime.block_on(run(cli));
+    if is_shim {
+        // Tokio can't cancel a blocking stdin read. Some clients keep the
+        // pipe open until we exit, so waiting for that read would deadlock.
+        runtime.shutdown_background();
+    }
+    result
+}
 
+async fn run(cli: Cli) -> Result<()> {
     // The shim owns stdio for the protocol, so logs must never go to stdout.
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
